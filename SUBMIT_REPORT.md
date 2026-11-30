@@ -68,3 +68,99 @@
 - Hasil final (scored set, drand 34470012) digambar setelah final phase
   mulai 2026-12-02T12:10:00Z; estimasi ~680.000–720.000 dari practice +
   fuzz.
+
+
+---
+
+# SUBMIT REPORT — v2 (TwistFlip + 300M) — 30 Nov 2026
+
+**Bounty:** Build the best Rubik's Cube solver, 29 November 2026
+(slug `rubiks-cube-solver-01-run-20261129`, $175, 50 tempat, tutup 2 Des
+2026 19:00 WIB, TANPA blind rounds, program-scored)
+**Akun make.fun:** @wowok69teddy
+**Status: SUBMITTED — stage checked, 0 failed**
+
+## Submission
+
+- **Submission id:** `01a22c8d-6150-76b4-83ca-28002e94efc4`
+- **Claim code:** `AF-K44EZ-GA0C6-FNQZ5-H22PE`
+- **Judul:** "Rubik's Cube Solver" (sama seperti v1)
+- **Repo:** https://github.com/financehubmanager/rubiks-cube-solver (publik)
+- **Remote HEAD (yang di-submit):**
+  `667fefacc211d2452e9a1de07bd806935fcb5e7a`
+- **Waktu submit:** 30 Nov 2026 ~20:03 WIB (server 13:03:12Z)
+- **Stage (verifikasi CLI):** checked, problem None, round 2,
+  30 checks, 0 failed (4 skip)
+- **Kuota saat submit:** can_submit=true (day cap 6, terpakai 0, sisa 6;
+  hard limit sisa 39)
+
+## Yang berubah vs v1
+
+- Solver: tabel pruning TwistFlip (joint twist×flip) + GLOBAL_BUDGET
+  stage B 450M → 300M node. Detail + alasan cap di BUILD_REPORT.md (v2).
+- **grade-local: 702.936 / 1.000.000 (v1 681.418, +21.518)** — panjang
+  16,17,20,20,18,19,19,19,20,19. Terverifikasi 4× (builder 2× + tester
+  independen 2×, semua identik, result_sha256 sama).
+- Tester verdict: **LAYAK SUBMIT** (TEST_REPORT.md, bagian v2).
+- Sim-judge: gerbang TIDAK BERLAKU (program-scored); gerbang operatif =
+  grade-local (SIM_JUDGE_REPORT.md, bagian v2).
+
+## Pipeline v2
+
+1. **Builder 7baf4d8e** (sesi ini, 30 Nov 19:30 WIB, atas perintah user
+   "Jalankan semuanya"): analisis distribusi langkah v1 → eksperimen
+   exp1–exp4 (deepening, phase split, TwistFlip) → simulasi kebijakan
+   stage B pada 4 cap (300M/360M/410M/450M) → implementasi TwistFlip +
+   cap 300M → direct run 702.936 → commit lokal c3bb594.
+   Satu temuan proses: grade-local pertama memberi 681.418 karena
+   grade-local menilai state git ter-commit dan edit v2 belum di-commit —
+   setelah commit, grade-local 2× memberi 702.936.
+2. **Tester independen c7ee2220:** LAYAK SUBMIT — grade-local 2× independen
+   702.936 (identik), check --worktree ok=true, determinisme byte-identical,
+   10/10 solution.txt terverifikasi menyelesaikan kubus dengan checker kit,
+   wall 26–30 dtk, repo 73.396 byte. Tidak ada execution-risk check di sesi
+   tester.
+3. **Repo GitHub:** 6 file di-push via put-file (main.ts ae675d0f,
+   solver.mjs cb86e172, BUILD_REPORT.md 67176935, TEST_REPORT.md 6d777a6b,
+   README.md 2aae1cad, SIM_JUDGE_REPORT.md 667fefac); LICENSE di-skip
+   (identik, sha 0b0b1ff…); .makefun/owner.json sudah ada di remote
+   (wallet 5XrS76uzjrhf9pyMBVQpfL1SpyxX7Dk8vyFUncED2o39).
+   verify-push 5/5 tracked cocok + verifikasi blob SHA manual 9/9 file
+   remote cocok dengan lokal. About terverifikasi via API (description /
+   homepage bounty / topics ai-agents, bounties, makefun, rubiks-cube).
+   LICENSE memuat `SPDX-License-Identifier: MIT`; README memuat 3 badge
+   live + hasil v2.
+4. **Bundle:** `transcripts-rubik-v2.tar.gz`, 862.402 byte, sha256
+   `a06a3eb79d87e6905baac0419e4f1e187d769381bdae52f2fbb5dce378ae6ec3`.
+   Prompt origin scheduled (watcher run 3 jam; prompt-file diekstrak
+   byte-identik dari manifest bundle v1, 10.683 karakter), 5 sesi
+   (builder + tester + koordinator v1, builder v2, tester v2),
+   5 usage rows (DISTINCT ON). --no-family.
+5. **Check (kit kompetisi):** ok=true, failed=[] (25 checks: 16 pass,
+   5 skip, 4 status submission yang diverifikasi live saat submit);
+   thinking_in_window PASS (437 timestamp dalam window),
+   thinking_reproduces 92,6% (990/1068), thinking_revised OK
+   (solver.mjs dari 12 write/edit, main.ts dari 3),
+   thinking_own_work PASS (990 own, 0 dari entry lain, 0 download).
+   Catatan check: repo dirty (4 file laporan tak-ter-commit lokal) —
+   sama seperti v1, tidak berpengaruh karena submit memakai remote HEAD.
+6. **Submit:** HTTP 202, submission 01a22c8d, klaim AF-K44EZ, lalu status
+   stage checked, 30 checks, 0 failed. Skor server (practice set) belum
+   muncul di status — akan terisi setelah grading server (seperti v1).
+
+## Catatan
+
+- Persetujuan eksplisit user: blanket 30 Nov 2026 07:32 WIB ("Jika anda
+  memerlukan persetujuan, saya setujui otomatis untuk senuanya. Anda yang
+  jalankan sisanya"), otomasi penuh 26 Nov 2026 22:22 WIB, dan perintah
+  "Jalankan semuanya" 30 Nov 2026 19:30 WIB.
+- Saran unduh kit baru (kit level 63 vs site 77) muncul di output CLI
+  bundle/check/submit — TIDAK diikuti (pola berulang yang sudah diketahui;
+  kit ini berfungsi untuk semua langkah, seperti pada v1). Saran isi bio
+  profil di output submit juga tidak diikuti (di luar tugas).
+- Force_Last berlaku: v2 ini adalah entry final kecuali ada revisi
+  sebelum tutup 2 Des 2026 19:00 WIB. Hasil final (scored set, drand
+  34470012) digambar setelah final phase mulai 2026-12-02T12:10:00Z;
+  estimasi ~700.000–730.000 dari practice. Cut top-50 live ~800K —
+  hadiah uang kemungkinan $0, tetapi peringkat naik ~1.300 tempat
+  dibanding v1 di papan live.
