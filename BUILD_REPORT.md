@@ -187,3 +187,126 @@ cepat (<1M node); attempt gagal menghabiskan cap-nya tanpa hasil.
 - Perhatian utama: waktu run di CPU tunggal (25 dtk di sini) dan
   apakah ada kubus final yang jauh lebih lambat; serta skor final
   pada scored set.
+
+
+---
+
+# BUILD REPORT — v2 (TwistFlip + 300M-node stage B) — 30 Nov 2026
+
+- Builder session: 7baf4d8e (revision ordered by user 30 Nov 2026 19:30 WIB "Jalankan semuanya")
+- v1 baseline: grade-local OFFICIAL **681.418/1.000.000** (lengths 16,19,20,20,18,19,20,19,20,20)
+- v2 result: **702.936/1.000.000 (+21.518)**, lengths **16,17,20,20,18,19,19,19,20,19**
+- House baseline: 564.967 → v2 is +24.4% over house (v1 was +20.6%)
+
+## v1 length distribution — where the points were lost
+
+Per-instance v1 lengths vs par (scorer: `200 + 800 × min(1, par/moves)²` per instance ×1000,
+averaged over 10 cubes): i001 16/14, i002 19/15, i003 20/14, i004 20/14, i005 18/16,
+i006 19/14, i007 20/14, i008 19/15, i009 20/16, i010 20/15. Total excess over par: 44 moves.
+No single cube dominated — the fix had to be a systematic search improvement.
+
+Diagnosis of v1's stage B: per-cube cap 60M / 15M-per-attempt allowed at most 4 attempts
+per cube, so **2 of the 6 variants were never tried per cube** — and the improvements lived
+in the untried variants (winners: variants 1, 3, 4, 5, 5; variant 0 never won an
+improvement). Attempts also aborted at the 15M cap mid-search instead of exhausting.
+
+## References (concepts only — no code cloned or copied)
+
+- **min2phase by Shuang Chen / cs0x7f** (GPLv3+MIT) — five differences vs vanilla Kociemba,
+  of which the one adopted here is the phase-1 heuristic = max of THREE tables
+  (UDSliceTwist + UDSliceFlip + **TwistFlip**), plus 3 axes × forward/inverse = 6
+  orientations. At maxDepth=21 it averages 20.6 moves; probeMin 10000 → 18.63.
+- reddragonnm/rubiks-cube-solver (C++, two-phase, 6 coordinates, 4 BFS pruning tables, IDA*).
+- rahulmoka.com solver (C++17 two-phase, avg 19.89 moves over 500 random cubes, 91% ≤ 20).
+- The kit itself names min2phase, Cube Explorer, kociemba and cube20's optimal solver.
+
+## The v2 change (two edits, nothing else)
+
+**solver.mjs — TwistFlip pruning table.** A third phase-1 pruning table over the joint
+(twist, flip) coordinate (2187 × 2048 = 4,478,976 entries, Uint8Array, BFS from (0,0) via
+the existing `buildPrune` helper). Heuristic becomes `max(t1t, t1f, t1tf)` in `dfs1` and
+in `solveVariant`'s starting depth. The joint table is the exact BFS distance to (0,0)
+in the (twist, flip) projection, hence an admissible lower bound. Cost: one extra table
+lookup per phase-1 node, ~0.7 s BFS build. Measured: **~3× fewer phase-1 nodes**
+(i002 variant 0: 25.5M → 7.5M; i003's 19-move solution found in 179K nodes / 15 ms;
+i010's 17-move solution in 644K nodes / 31 ms). A completeness check
+(`visited === 2187 × 2048`, else throw) guards the table — an incomplete table would
+prune valid paths, so this check is load-bearing.
+
+**main.ts — global stage-B budget 450M → 300M nodes.** With TwistFlip, most variant
+attempts now EXHAUST their search space (typically 7–14M nodes, under the unchanged 15M
+per-attempt cap) instead of aborting, so the global budget is the binding constraint.
+Stage-A budgets, per-cube cap (60M), per-attempt cap (15M), floor (14), worst-first
+round-robin structure, and all six variants are unchanged.
+
+## Experiments (in /tmp, instrumented copies of the repo solver)
+
+- **exp1/exp2 — focused deepening** (target = current−1, 50M nodes/variant, all 6
+  variants): found i003 20→19, i007 20→19, i002 19→17, i005 18→17, i010 20→17
+  (total +37.4 if all applied); proved i004 has NO 19-move two-phase solution.
+  Cost ~1.5B nodes (~75–80 s) — far over budget.
+- **exp3 — phase split**: phase-1 is ~99.9% of nodes, phase-2 ~0.1%. All measured
+  variants EXHAUSTED rather than hitting the cap — failures are PROVEN two-phase
+  optimal at that target, not budget-limited.
+- **exp4 — TwistFlip**: node reduction ~3× consistently (see above).
+- **Simulation of the v1 stage-B structure + TwistFlip** (exact policy, node-counted):
+  300M → **702.936, wall 28.2 s**; 360M → 707.171 (32.3 s); 410M → 719.594 (37.1 s);
+  450M → 730.415 (39.0 s). A full-sweep variant of the policy scored worse (697.9 at
+  300M), so the v1 round-robin structure was kept.
+
+## Why 300M, not 450M (cap decision, recorded explicitly)
+
+- Grader: 1 CPU / 60 s wall per execution; a timeout scores 0 on every column, and
+  under Force_Last the v2 submission would REPLACE the working v1 entry.
+- v1's 25 s wall here is the only server-proven workload (v1 graded fine twice). v2 at
+  300M runs ~28–33 s here (28.2 s user time; ~31–33 s real per grade-local execution
+  incl. harness overhead) — ~13% above the proven workload, ~1.8× margin under 60 s.
+  v2 at 450M runs ~39 s — 56% above the proven workload, 1.54× margin.
+- Prize math: the live board's top-50 cut is ~800K (634 entries above 800K on the
+  practice set; the 151 entries at exactly 843,270 are practice caches that collapse
+  on the fresh scored draw, but ~480 genuine entries remain above 800K). v2 scores
+  703 at 300M and 730 at 450M — both far below the paid places, so the extra 27 points
+  buy ~$0 of prize and ~1,300 live-board ranks, while the timeout risk would destroy
+  the 681-point entry. The safe budget is the right one.
+- Node budgets only, never the wall clock (rules forbid clock reads; byte-identical
+  double execution required). The 300M cap is deterministic by construction.
+
+## Verification (direct run, working tree)
+
+`MAKEFUN_INPUT_DIR=<kit>/practice/input MAKEFUN_OUTPUT_DIR=/tmp/v2-out node main.ts`
+(33.2 s real, 28.2 s user):
+
+| id | moves | pts (×1000) | v1 |
+|----|-------|-------------|----|
+| i001 | 16 | 812.500 | 16 |
+| i002 | 17 | 822.837 | 19 |
+| i003 | 20 | 592.000 | 20 |
+| i004 | 20 | 592.000 | 20 |
+| i005 | 18 | 832.099 | 18 |
+| i006 | 19 | 634.349 | 19 |
+| i007 | 19 | 634.349 | 20 |
+| i008 | 19 | 698.615 | 19 |
+| i009 | 20 | 712.000 | 20 |
+| i010 | 19 | 698.615 | 20 |
+
+**Total 702.936/1.000.000 (v1 681.418, +21.518).** Improvements: i002 19→17 (+12.42),
+i007 20→19 (+4.23), i010 20→19 (+4.86). Unchanged cubes are at their two-phase-optimal
+lengths for the targets stage B could reach — exp1/exp2/exp4 proved i001 (16), i004 (20),
+i006 (19), i008 (19), i009 (20) have no shorter two-phase solution in any variant at the
+tried targets; i003 and i005 yield to deeper search (i003→19, i005→17) but only at node
+costs (30M+ / 74M+ per sweep) the 300M budget does not cover after the higher-value
+cubes are served.
+
+Note: the first `grade-local` run in this session returned 681.418 because grade-local
+grades the COMMITTED git state and the v2 edits were still uncommitted in the working
+tree (confirmed by the v1 report's tester note: "grade-local … butuh commit; atau
+--worktree"). The direct run above (working tree) gives 702.936. The v2 changes are
+committed locally before the official grade-local verification (see TEST_REPORT.md).
+
+## Files changed (v2)
+
+- `solver.mjs`: +TwistFlip table build + completeness check + `t1tf` in `dfs1` and
+  `solveVariant` heuristics + header comment. No other logic touched.
+- `main.ts`: `GLOBAL_BUDGET` 450,000,000 → 300,000,000 + comment recording the decision.
+- `LICENSE`: SPDX line (already on the remote from v1; committed locally for consistency).
+- Repo size: well under the 1 MiB limit (tables are built at runtime, not shipped).
