@@ -39,7 +39,16 @@ const STAGE_A_MAX_TOTAL = 22;
 // improvements are found in well under a million nodes, while a failed
 // attempt burns its whole budget, so small caps spread the work over all
 // cubes and variants instead of sinking it into hopeless attempts.
-const GLOBAL_BUDGET = 450000000;
+// v2: the TwistFlip table makes most attempts EXHAUST their search space
+// (typically 7-14M nodes) instead of aborting at the 15M cap, so the
+// global budget is now the binding constraint. It is set to 300M nodes:
+// the simulated practice score is 702,936 (+21.5 over v1) at ~28 s wall
+// here, versus 730,415 at 450M/~39 s — the extra 27 points are not worth
+// the timeout risk on the grader's 60 s wall (a timeout scores 0 on every
+// column and, under Force_Last, replaces the working v1 entry). The live
+// top-50 cut is ~800K, out of reach at either budget, so the safe budget
+// is the right one.
+const GLOBAL_BUDGET = 300000000;
 const PER_CUBE_BUDGET = 60000000;
 const PER_ATTEMPT_BUDGET = 15000000;
 // Par floor: no cube is improved past this length (par is 14..16).
