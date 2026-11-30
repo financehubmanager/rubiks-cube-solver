@@ -20,11 +20,15 @@ never wall clock, so two runs are byte-identical.
 
 ## Results (practice set, official kit scorer)
 
-- **grade-local: 681.418 / 1,000,000 — passed, 10/10 answered**
-- House baseline two-phase 1.0.0 on the same set: 564.967 (+20,6%)
-- Solutions 16–20 moves (par 14–16); runtime 25,1 s (< 60 s limit);
-  peak RSS 106 MB (< 512 MB); repo 35.574 byte (< 1 MiB)
-- Fuzz: 60 random cubes, 0 failures; determinism: 2 full runs byte-identical
+- **grade-local: 702.936 / 1,000,000 — passed, 10/10 answered (v2)**
+- House baseline two-phase 1.0.0 on the same set: 564.967 (+24,4%)
+- Solutions 16–19 moves (par 14–16); runtime ~28 s (< 60 s limit);
+  peak RSS 106 MB (< 512 MB); entry size 73.396 byte (< 1 MiB)
+- Fuzz: 60 random cubes, 0 failures; determinism: 4 grade-local runs
+  byte-identical (result_sha256 identical)
+- v2 (30 Nov 2026): TwistFlip phase-1 pruning table (joint twist×flip,
+  heuristic max of three tables) + stage-B global budget 450M → 300M
+  nodes; v1 scored 681.418, v2 702.936 (+21.518)
 
 ## Run
 
@@ -35,8 +39,8 @@ MAKEFUN_OUTPUT_DIR=/tmp/out node main.ts
 
 ## Files
 
-- `solver.mjs` — cube model + two-phase solver (29.817 byte)
-- `main.ts` — driver: six variants, two stages (4.635 byte)
+- `solver.mjs` — cube model + two-phase solver (31.008 byte)
+- `main.ts` — driver: six variants, two stages (5.245 byte)
 - `LICENSE` — MIT
 - `.makefun/owner.json` — claim wallet
 - `BUILD_REPORT.md` — build + verification report
